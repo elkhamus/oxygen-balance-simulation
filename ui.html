@@ -1,0 +1,61 @@
+<!doctype html><html lang="az"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Çayda oksigen balansı</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f6f8;color:#143447;font:16px/1.45 system-ui,sans-serif}header{background:#102f42;color:white;padding:24px 5%}h1{font-size:clamp(24px,3vw,35px);margin:2px 0 4px;letter-spacing:-1px}header small{color:#85e0ce}main{max-width:1450px;padding:24px 4%;margin:auto;display:grid;grid-template-columns:295px minmax(0,1fr);gap:20px}aside,article,.stats{background:white;border-radius:17px;padding:20px;border:1px solid #dae7ed}section{min-width:0}select,button{border:1px solid #cadbe0;border-radius:9px;padding:10px;background:white;color:inherit;font:inherit;font-size:14px;cursor:pointer}select{width:100%;font-weight:600}label{display:block;font-size:14px;margin:13px 0 0}input{width:100%;accent-color:#008676;margin:7px 0 0}output{float:right;font-weight:700;color:#007769}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:15px}.stats span,small{font-size:13px;color:#517080}.stats strong{display:block;font-size:clamp(19px,2.15vw,32px);font-weight:650;letter-spacing:-.8px}p{font-size:14px;margin:10px 0}nav{display:flex;gap:5px;flex-wrap:wrap}button.active,button:hover{background:#086c65;color:#fff}#plot{height:420px}#note{padding:11px 14px;background:#eef6f5;border-radius:8px}#warn{color:#9e331c;font-weight:bold}footer{margin:12px 0;color:#4f6776;font-size:13px}summary{cursor:pointer;font-weight:600}#reset{width:100%;margin-top:15px}details{margin-top:15px} @media(max-width:850px){main{display:flex;flex-direction:column;padding:12px}.stats{grid-template-columns:1fr 1fr}#params{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}article,aside{padding:12px}#plot{height:360px}label{font-size:12px}nav button{font-size:12px;padding:8px}}
+</style>
+<script>/*PLOTLY*/</script>
+<header><small>AzTU &nbsp; / &nbsp; Mühəndis hesablama və simulyasiya</small><h1>Çayda oksigen balansı</h1>Streeter–Phelps modeli</header>
+<main><aside><select id="scenario" aria-label="Ssenari"></select><div id="params"></div><button id="reset">Ssenarini bərpa et</button><p><small>Parametrlər qarışmadan sonrakı suya aiddir. k₁ və k₂ üçün istinad temperaturu 20 °C-dir.</small></p></aside>
+<section><div class="stats" id="stats" aria-live="polite"></div><article><nav id="tabs"></nav><div id="plot"></div><p id="warn"></p><p id="note"></p><button id="save">Cari nəticələri CSV kimi yüklə</button>
+<details><summary>Model və məhdudiyyətlər</summary><p>L qalan tam biokimyəvi oksigen tələbatını, D oksigen defisitini, DO isə həll olmuş oksigeni göstərir. Model dL/dt = −k₁L və dD/dt = k₁L − k₂D tənliklərinin analitik həllinə əsaslanır. Sürət yalnız məsafəyə təsir edir. 3D görünüş üçün WebGL lazımdır.</p><p>Çayda tam qarışma, sabit axın, şirin su və 1 atm təzyiq fərz olunur. Nəticələr tədris məqsədlidir. Hədd müqayisə üçündür. Mənfi DO fiziki məna daşımır.</p></details></article><footer>Elxan Mustafayev &nbsp; / &nbsp; M416a5 &nbsp; / &nbsp; Bakı, 2026<br>Şərti ssenarilər Kür çayında ölçülmüş məlumatları əvəz etmir.</footer></section></main>
+<script>
+const mc=/*MC*/, $=id=>document.getElementById(id),fmt=(x,d=2)=>x.toFixed(d).replace('.',',');
+const names=['I. Aşağı yük','II. Orta yük','III. Yüksək yük','IV. Yay','V. Təmizləmədən sonra'],cases=[5,14,24,14,6].map((l,i)=>[l,7.5,i===3?28:20,.23,.45,.25,10,5]);
+const fields=[['Tam BOD, mq/L',0,32,.5],['İlkin DO, mq/L',1,12,.1],['Temperatur, °C',5,32,1],['k₁, gün⁻¹',.05,.5,.01],['k₂, gün⁻¹',.1,1,.01],['Sürət, m/s',.05,.8,.01],['Müddət, gün',1,20,1],['Hədd, mq/L',2,8,.1]];
+function calc(p){
+ const [l,c,T,a0,b0,v,h,u]=p,cs=14.652-.41022*T+.007991*T*T-.000077774*T**3,a=a0*1.047**(T-20),b=b0*1.024**(T-20),g=Math.abs(b-a);
+ function at(t){let L=l*Math.exp(-a*t),D=(cs-c)*Math.exp(-b*t)+a*l*Math.exp(-Math.min(a,b)*t)*(g===0?t:-Math.expm1(-g*t)/g);return [t,86.4*v*t,L,cs-D,D,a*L,b*D]}
+ function root(f,x,y){let s=f(x)>0;for(let j=0;j<55;j++){let m=(x+y)/2;if((f(m)>0)===s)x=m;else y=m}return (x+y)/2}
+ const slope=t=>at(t)[6]-at(t)[5],t=slope(0)>=0?0:slope(h)<=0?h:root(slope,0,h),r=at(t),f=q=>at(q)[3]-u;
+ let start=0,end=0;if(r[3]<u){start=f(0)<=0?0:root(f,0,t);end=f(h)<=0?h:root(f,t,h)}
+ return {at,t,c:r[3],x:r[1],start,end,d:end-start,cs};
+}
+let mode=0,rows=[];
+const palette=['#00857a','#205994','#bf4427','#974994','#758e26'];
+function redraw(){
+ let p=fields.map((f,i)=>+$('v'+i).value);p.forEach((x,i)=>$('o'+i).value=fmt(x,i===2||i===6?0:2));
+ const m=calc(p),u=p[7],h=p[6],t=Array.from({length:401},(_,i)=>h*i/400);
+ rows=t.map(m.at);
+ $('stats').innerHTML=['Minimum DO, mq/L','Vaxt, gün','Məsafə, km','Həddən aşağı, gün'].map((s,i)=>'<div><span>'+s+'</span><strong>'+fmt([m.c,m.t,m.x,m.d][i],3)+'</strong></div>').join('');
+ $('warn').textContent=m.c<0?'Mənfi DO alınır. Aerob model sıfırdan sonra etibarsızdır.':m.t===0||m.t===h?'Minimum seçilmiş intervalın sərhədindədir.':'';
+ let traces=[],note='',layout={margin:{t:48,l:55,b:58,r:18},font:{family:'Arial',color:'#143447'},legend:{orientation:'h',y:1.16},xaxis:{title:{text:'Zaman, gün'},gridcolor:'#ecf2f3'},yaxis:{title:{text:'mq/L'},gridcolor:'#e2ebf0'},hovermode:'x unified'};
+ const line=(x,y,name,i)=>traces.push({x,y,name,mode:'lines',line:{color:palette[i],width:3}});
+ if(mode<=1){
+ let x=rows.map(r=>r[mode]); if(mode)layout.xaxis.title.text='Məsafə, km';
+ [3,2,4].forEach((k,i)=>line(x,rows.map(r=>r[k]),['DO','Qalan BOD','Defisit'][i],[1,2,0][i]));
+ traces.push({x:[mode?m.x:m.t],y:[m.c],mode:'markers',marker:{size:10,color:'#112e41'},name:'Minimum'});
+ note='Doyma konsentrasiyası '+fmt(m.cs)+' mq/L. '+(m.d?'DO seçilən həddən '+fmt(m.start)+'–'+fmt(m.end)+' gün aralığında aşağıdır.':'DO seçilən həddən aşağı düşmür.');
+ }else if(mode===2){
+ const grid=Array.from({length:401},(_,i)=>i/40);
+ cases.forEach((q,i)=>{let z=calc(q);line(grid,grid.map(r=>z.at(r)[3]),names[i],i)});
+ note='Müqayisədə beş ilkin ssenari sabitdir. Yuxarıdakı göstəricilər cari seçimə aiddir.';
+ }else if(mode===3){
+ traces=[{type:'histogram',x:mc,nbinsx:38,marker:{color:palette[0]}}];layout.xaxis.title.text='Minimum DO, mq/L';layout.yaxis.title.text='Sınaqların sayı';
+ note='II ssenari üçün 5 000 sabit Python sınağının '+fmt(100*mc.filter(x=>x<u).length/mc.length)+'%-ində minimum DO həddən aşağıdır. L₀, k₁ və k₂ ±20%, DO₀ ±0,5 mq/L, temperatur ±2 °C dəyişir.';
+ }else if(mode===4){
+ let x=t.filter((_,i)=>i%4===0),y=Array.from({length:21},(_,i)=>10+i),z=y.map(T=>{let q=p.slice();q[2]=T;let o=calc(q);return x.map(r=>o.at(r)[3])});
+ traces=[{type:'surface',x,y,z,colorscale:'Viridis'}];layout.scene={xaxis:{title:{text:'Gün'}},yaxis:{title:{text:'T, °C'}},zaxis:{title:{text:'DO, mq/L'}}};layout.hovermode='closest';
+ note='Səthi barmaqla və ya siçanla döndərin. Temperatur 10–30 °C arasında dəyişir. Mənfi sahələr modelin tətbiq sərhədini aşır.';
+ }else{
+ for(let sign of [-1,1])traces.push({type:'bar',name:sign<0?'Azalma':'Artım',marker:{color:palette[sign<0?1:2]},x:['L₀','DO₀','T','k₁','k₂','Sürət'],y:p.slice(0,6).map((v,i)=>{let q=p.slice();q[i]+=sign*(i===2?2:v*.1);return calc(q).c-m.c})});
+ layout.xaxis.title.text='Parametr';layout.yaxis.title.text='Minimum DO fərqi, mq/L';note='Hər sınaqda bir parametr ±10%, temperatur isə ±2 °C dəyişir.';
+ }
+ if(mode<=2)layout.shapes=[{type:'line',xref:'paper',x0:0,x1:1,y0:u,y1:u,line:{color:'#906428',dash:'dot',width:1.5}}];
+ $('note').textContent=note;
+ Plotly.react('plot',traces,layout,{displaylogo:false,responsive:true,scrollZoom:false});
+}
+function reset(){cases[+$('scenario').value].forEach((v,i)=>$('v'+i).value=v);redraw()}
+$('scenario').innerHTML=names.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');$('scenario').value='1';
+fields.forEach(([n,a,b,d],i)=>{$('params').insertAdjacentHTML('beforeend','<label>'+n+'<output id="o'+i+'"></output><input type="range" id="v'+i+'" min="'+a+'" max="'+b+'" step="'+d+'"></label>');$('v'+i).oninput=redraw});
+['Zaman','Məsafə','Müqayisə','Monte-Karlo','3D səth','Həssaslıq'].forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.className=i?'':'active';b.onclick=()=>{mode=i;for(let el of $('tabs').children)el.className=el===b?'active':'';redraw()};$('tabs').appendChild(b)});
+$('scenario').onchange=reset;$('reset').onclick=reset;$('save').onclick=()=>{let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['day,km,L,DO,D,consumption,reaeration\n'+rows.map(x=>x.join(',')).join('\n')],{type:'text/csv'}));link.download='oksigen.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)};reset();
+</script></html>
