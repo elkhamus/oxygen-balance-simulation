@@ -1,6 +1,8 @@
 # Su hövzəsində oksigen balansının riyazi modelləşdirilməsi
 
-Elxan Mustafayev, M416a5. AzTU, Bakı, 2026.
+**Tələbə** — Elxan Mustafayev, M416a5  
+**Müəllim** — Əbilova Ülviyyə  
+AzTU, Bakı, 2026.
 
 ## Materiallar
 

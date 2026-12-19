@@ -8,7 +8,7 @@ from model import Case, CASES, simulate, minimum, exposure, exact, sensitivity, 
 
 st.set_page_config(page_title="Oksigen balansı",layout="wide")
 st.title("Çayda oksigen balansı")
-st.caption("Streeter–Phelps modeli. Şərti şirin su ssenariləri. Elxan Mustafayev, M416a5.")
+st.caption("Streeter–Phelps modeli. Şərti şirin su ssenariləri. Elxan Mustafayev, M416a5. Müəllim — Əbilova Ülviyyə.")
 name=st.sidebar.selectbox("Başlanğıc ssenarisi",list(CASES),index=1)
 base=CASES[name]
 values={}
